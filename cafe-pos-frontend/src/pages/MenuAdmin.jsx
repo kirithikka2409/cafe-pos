@@ -107,14 +107,22 @@ export default function MenuAdmin() {
   };
 
   // --- Totals ---
-  const vatRate = 0.05;
-  const subtotal = menu.reduce((sum, item) => sum + (parseFloat(item.price) || 0) * (1 + vatRate), 0);
-  const totalDiscountAmount = menu.reduce(
-    (sum, item) => sum + (parseFloat(item.price) || 0) * (1 + vatRate) * ((Number(item.discount) || 0) / 100),
-    0
-  );
-  const totalAmount = subtotal - totalDiscountAmount;
-  const discountPercent = subtotal > 0 ? (totalDiscountAmount / subtotal) * 100 : 0;
+ // --- Totals ---
+const subtotal = menu.reduce(
+  (sum, item) => sum + (parseFloat(item.price) || 0),
+  0
+);
+
+const totalDiscountAmount = menu.reduce(
+  (sum, item) =>
+    sum + (parseFloat(item.price) || 0) * ((Number(item.discount) || 0) / 100),
+  0
+);
+
+const totalAmount = subtotal - totalDiscountAmount;
+
+const discountPercent =
+  subtotal > 0 ? (totalDiscountAmount / subtotal) * 100 : 0;
 
   // --- Animate numbers ---
   const animateNumber = (start, end, setter, duration = 600) => {
@@ -228,7 +236,7 @@ export default function MenuAdmin() {
                   .map((item, index) => {
                     const basePrice = parseFloat(item.price) || 0;
                     const discount = Number(item.discount) || 0;
-                    const finalPrice = basePrice * (1 + vatRate) * (1 - discount / 100);
+                    const finalPrice = basePrice * (1 - discount / 100);
 
                     return (
                       <Draggable key={item.id} draggableId={item.id.toString()} index={index}>
@@ -273,7 +281,7 @@ export default function MenuAdmin() {
                             ) : (
                               <>
                                 <h4 style={{ color: "#6f4e37" }}>{item.name}</h4>
-                                {discount > 0 && <p style={{ textDecoration: "line-through", color: "#888" }}>OMR {(basePrice * (1 + vatRate)).toFixed(3)}</p>}
+                                {discount > 0 && <p style={{ textDecoration: "line-through", color: "#888" }}>OMR {basePrice.toFixed(3)}</p>}
                                 <p style={{ fontWeight: 600 }}>OMR {finalPrice.toFixed(3)}</p>
                                 {discount > 0 && <p style={{ color: "green", fontSize: 12 }}>{discount}% OFF</p>}
                                 <p style={{ fontSize: 12, color: "#777" }}>{item.category}</p>

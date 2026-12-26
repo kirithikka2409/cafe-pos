@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
 export default function Receipt() {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(true);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [managementPrint, setManagementPrint] = useState(false);
+const managementPrintRef = useRef(false);
+  const navigate = useNavigate();
 
   // 1️⃣ Fetch Order
   useEffect(() => {
@@ -20,26 +25,36 @@ export default function Receipt() {
     fetchOrder();
   }, [id]);
 
-  // 2️⃣ Auto Print AFTER order loads
-  useEffect(() => {
-    if (!order) return;
 
-    const timer = setTimeout(() => {
-      window.print();
-    }, 800); // more stable delay
 
-    return () => clearTimeout(timer);
-  }, [order]);
+ /* // 2️⃣ Auto Print AFTER order loads
+useEffect(() => {
+  if (!order) return;
 
-  // 3️⃣ Close after print
-  useEffect(() => {
-    const handleAfterPrint = () => {
-      window.close();
-    };
+  const timer = setTimeout(() => {
+    window.print();
+  }, 800);
 
-    window.addEventListener("afterprint", handleAfterPrint);
-    return () => window.removeEventListener("afterprint", handleAfterPrint);
-  }, []);
+  return () => clearTimeout(timer);
+}, [order]);
+*/
+// 3️⃣ Show confirmation after print dialog closes
+useEffect(() => {
+  const handleAfterPrint = () => {
+    if (managementPrintRef.current) {
+      managementPrintRef.current = false;
+      return;
+    }
+
+    window.close();
+  };
+
+  window.addEventListener("afterprint", handleAfterPrint);
+
+  return () => {
+    window.removeEventListener("afterprint", handleAfterPrint);
+  };
+}, []);
 
   // 4️⃣ Print CSS
   useEffect(() => {
@@ -92,6 +107,47 @@ export default function Receipt() {
   } catch {
     items = [];
   }
+
+  // 5️⃣ Confirm Payment
+const confirmPayment = async () => {
+  try {
+    setPaymentLoading(true);
+
+    const method =
+      sessionStorage.getItem("pendingPaymentMethod") || "cash";
+
+    const res = await api.put(`/orders/${id}/pay`, {
+      paymentMethod: method,
+    });
+
+    setOrder(res.data.order || res.data);
+
+    sessionStorage.removeItem("pendingPaymentMethod");
+    window.print();
+  } catch (err) {
+    alert(
+      err.response?.data?.message || "Payment confirmation failed"
+    );
+  } finally {
+    setPaymentLoading(false);
+  }
+};
+
+const printManagementReceipt = () => {
+  managementPrintRef.current = true;
+  setManagementPrint(true);
+
+  setTimeout(() => {
+    window.print();
+    setManagementPrint(false);
+  }, 200);
+};
+
+// 6️⃣ Cancel Payment
+const cancelPayment = () => {
+  sessionStorage.removeItem("pendingPaymentMethod");
+  window.close();
+};
 
   return (
     <div
@@ -205,8 +261,14 @@ export default function Receipt() {
         <span>{Number(order.total).toFixed(3)} OMR</span>
       </div>
 
-      <div style={{ textAlign: "center", marginTop: 10 }}>
+     <div style={{ textAlign: "center", marginTop: 10 }}>
   <p>Thank You ☕</p>
+
+  {managementPrint && (
+    <p style={{ fontWeight: "bold", fontSize: 11 }}>
+      MANAGEMENT RECEIPT
+    </p>
+  )}
 </div>
 {/*}
 <div style={{ fontSize: 10, marginTop: 10 }}>
@@ -218,13 +280,61 @@ export default function Receipt() {
   </div>
 </div>*/}
 
-      <button
-        className="no-print"
-        style={{ marginTop: 10, width: "100%", padding: 8 }}
-        onClick={() => window.print()}
-      >
-        🖨 Print Receipt
-      </button>
+      {showPaymentConfirm && (
+  <div className="no-print" style={{ marginTop: 15 }}>
+    <p style={{ fontWeight: "bold" }}>
+      Did you receive the payment?
+    </p>
+
+    <button
+      onClick={confirmPayment}
+      disabled={paymentLoading}
+      style={{
+        width: "100%",
+        padding: 12,
+        background: "#27ae60",
+        color: "white",
+        border: "none",
+        borderRadius: 6,
+        marginBottom: 8,
+      }}
+    >
+      {paymentLoading ? "Confirming..." : "✓ Confirm Payment"}
+    </button>
+{Number(order.discount) > 0 && (
+    <button
+  onClick={printManagementReceipt}
+  disabled={paymentLoading}
+  style={{
+    width: "100%",
+    padding: 12,
+    background: "#34495e",
+    color: "white",
+    border: "none",
+    borderRadius: 6,
+    marginBottom: 8,
+  }}
+>
+  Print Management Receipt
+</button>
+)}
+
+    <button
+      onClick={cancelPayment}
+      disabled={paymentLoading}
+      style={{
+        width: "100%",
+        padding: 12,
+        background: "#c0392b",
+        color: "white",
+        border: "none",
+        borderRadius: 6,
+      }}
+    >
+      Cancel – Return to Orders
+    </button>
+  </div>
+)}
     </div>
   );
 }

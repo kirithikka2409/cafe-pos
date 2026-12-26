@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
@@ -6,22 +7,32 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { verifyToken, verifyAdmin } = require("../middleware/authMiddleware");
 
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured in .env");
+  }
+  return secret;
+};
+
 /* ================= LOGIN USER ================= */
 router.post("/login", async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    const user = await User.findOne({ where: { username } });
-    if (!user)
-      return res.status(401).json({ message: "Invalid credentials" });
+    if (!username || !password) {
+      return res.status(400).json({ message: "Username and password required" });
+    }
 
-    const match = await bcrypt.compare(password, user.password);
-    if (!match)
+    const user = await User.findOne({ where: { username } });
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ message: "Invalid credentials" });
+    }
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET || "supersecretkey",
+      getJwtSecret(),
       { expiresIn: "1d" }
     );
 
@@ -34,24 +45,25 @@ router.post("/login", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error(err);
+    console.error("Login error:", err.message);
     res.status(500).json({ message: "Login failed" });
   }
 });
 
-
-
-/* ================= ADMIN CREATE USER ================= */
+/* ================= ADMIN CREATE COUNTER USER ================= */
 router.post("/create-user", verifyToken, verifyAdmin, async (req, res) => {
   try {
     const { name, username, password } = req.body;
 
-    if (!name || !username || !password)
-      return res.status(400).json({ message: "All Fields required" });
+    if (!name || !username || !password) {
+      return res.status(400).json({ message: "All fields required" });
+    }
 
     const existing = await User.findOne({ where: { username } });
-    if (existing)
+
+    if (existing) {
       return res.status(400).json({ message: "User already exists" });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -59,7 +71,7 @@ router.post("/create-user", verifyToken, verifyAdmin, async (req, res) => {
       name,
       username,
       password: hashedPassword,
-      role: "counter", // ALWAYS counter
+      role: "counter",
     });
 
     res.json({
@@ -77,6 +89,7 @@ router.post("/create-user", verifyToken, verifyAdmin, async (req, res) => {
   }
 });
 
+/* ================= FETCH STAFF ================= */
 router.get("/staff", verifyToken, async (req, res) => {
   try {
     const users = await User.findAll({
@@ -90,11 +103,11 @@ router.get("/staff", verifyToken, async (req, res) => {
   }
 });
 
+/* ================= DELETE STAFF ================= */
 router.delete("/staff/:id", verifyToken, verifyAdmin, async (req, res) => {
   try {
-    const id = req.params.id;
+    const user = await User.findByPk(req.params.id);
 
-    const user = await User.findByPk(id);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -108,56 +121,46 @@ router.delete("/staff/:id", verifyToken, verifyAdmin, async (req, res) => {
   }
 });
 
+/* ================= UPDATE STAFF ================= */
 router.put("/staff/:id", verifyToken, verifyAdmin, async (req, res) => {
   try {
     const { name, username, role } = req.body;
 
     const user = await User.findByPk(req.params.id);
+
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
+    if (username && username !== user.username) {
+      const existing = await User.findOne({ where: { username } });
+
+      if (existing) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+    }
+
     user.name = name || user.name;
     user.username = username || user.username;
-    user.role = role || user.role;
+
+    if (role && ["admin", "counter"].includes(role)) {
+      user.role = role;
+    }
 
     await user.save();
 
-    res.json({ message: "Staff updated", user });
+    res.json({
+      message: "Staff updated",
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role,
+      },
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to update staff" });
-  }
-});
-
-/* ================= CREATE ADMIN  ================= */
-router.post("/create-admin", async (req, res) => {
-  try {
-    const { name, username, password } = req.body;
-
-    if (!name || !username || !password)
-      return res.status(400).json({ message: "All fields required" });
-
-    const existing = await User.findOne({ where: { username } });
-    if (existing)
-      return res.status(400).json({ message: "Admin already exists" });
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const admin = await User.create({
-      name,
-      username,
-      password: hashedPassword,
-      role: "admin",
-    });
-
-    res.json({
-      message: "Admin created successfully",
-      admin,
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to create admin" });
   }
 });
 

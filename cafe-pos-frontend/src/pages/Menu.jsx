@@ -92,26 +92,26 @@ export default function Menu() {
   const decreaseQty = (id) => saveCart(cart.map(i => (i.id === id && i.qty > 1 ? { ...i, qty: i.qty - 1 } : i)).filter(Boolean));
   const removeItem = (id) => saveCart(cart.filter(i => i.id !== id));
 
-  // ------------------ VAT-inclusive calculation ------------------
-  const subtotalExclVAT = useMemo(
-    () => cart.reduce((sum, item) => sum + (item.price / 1.05) * item.qty, 0),
-    [cart]
-  );
+ // ------------------ VAT-inclusive calculation ------------------
+const subtotalExclVAT = useMemo(
+  () => cart.reduce((sum, item) => sum + (item.price / 1.05) * item.qty, 0),
+  [cart]
+);
 
-  const vatTotal = useMemo(
-    () => cart.reduce((sum, item) => sum + (item.price - item.price / 1.05) * item.qty, 0),
-    [cart]
-  );
+const vatTotal = useMemo(
+  () => cart.reduce((sum, item) => sum + (item.price - item.price / 1.05) * item.qty, 0),
+  [cart]
+);
 
-  const discountedSubtotal = useMemo(
-    () => subtotalExclVAT - (subtotalExclVAT * discount) / 100,
-    [subtotalExclVAT, discount]
-  );
+const discountedSubtotal = useMemo(
+  () => subtotalExclVAT - (subtotalExclVAT * discount) / 100,
+  [subtotalExclVAT, discount]
+);
 
-  const totalAmount = useMemo(
-    () => discountedSubtotal + vatTotal,
-    [discountedSubtotal, vatTotal]
-  );
+const totalAmount = useMemo(
+  () => discountedSubtotal + vatTotal,
+  [discountedSubtotal, vatTotal]
+);
 
   const animateValue = (start, end, setter, duration = 400) => {
     const startTime = performance.now();
@@ -132,17 +132,17 @@ export default function Menu() {
   const placeOrder = async () => {
     if (role !== "counter") return alert("❌ Only counter users can place orders");
     if (!cart.length) return;
-
-    if(!selectedStaff) {
+{/*}
+      if(!selectedStaff) {
       return alert("Please select staff before placing order");
-    }
+    } */}
 
     try {
       const orderPayload = {
         items: cart.map(({ id, name, price, qty }) => ({ id, name, price, qty })),
         discount: discount || 0,
         paymentMethod,
-        staffId: selectedStaff,
+        staffId: selectedStaff ? Number(selectedStaff) : null,
       };
       const res = await api.post("/orders", orderPayload);
 
@@ -201,16 +201,18 @@ export default function Menu() {
 const fetchStaff = async () => {
   try {
     const res = await api.get("/auth/staff");
+    console.log("STAFF API RESPONSE:", res.data);
     // only counters
     const counters = res.data.filter(u => u.role === "counter");
+    console.log("COUNTER STAFF LIST:", counters);
     setStaffList(counters);
 
     // default select first
     if (counters.length > 0) {
-      setSelectedStaff("");
+      setSelectedStaff(String(counters[0].id));
     }
   } catch (err) {
-    console.log("Failed to load staff");
+    console.error("STAFF LOADING ERROR:", err.response?.data || err);
   }
 };
   return (
@@ -300,7 +302,7 @@ const fetchStaff = async () => {
     }}
   />
 </div>
-{isLoggedIn &&(
+{/* {isLoggedIn &&(
 <div style={{ marginTop: 15 }}>
   <label style={{ fontWeight: "bold" }}>Select Counter     </label>
 
@@ -323,7 +325,7 @@ const fetchStaff = async () => {
     ))}
   </select>
 </div>
-)}
+)} */}
         {/* Category Tabs */}
         <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
           {categories.map(cat => (
@@ -506,18 +508,27 @@ const fetchStaff = async () => {
 ))}
 
                 <div style={{ marginTop: 15, padding: 15, background: darkMode ? "#5a3e30" : "#fff8f0", borderRadius: 16, boxShadow: "0 6px 18px rgba(0,0,0,0.1)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                    <label style={{ fontWeight: 600, color: darkMode ? "#fff" : "#6f4e37" }}>Discount (%)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={discount}
-                      onChange={(e) => setDiscount(Number(e.target.value))}
-                      onBlur={() => setDiscount(Math.max(0, Math.min(100, discount)))}
-                      style={{ width: 80, padding: 8, borderRadius: 8, border: "1px solid #ddd", textAlign: "center", fontWeight: "bold", outline: "none" }}
-                    />
-                  </div>
+                  <div style={{ marginBottom: 15 }}>
+  <button
+    type="button"
+    onClick={() => setDiscount(discount === 20 ? 0 : 20)}
+    style={{
+      width: "100%",
+      padding: 12,
+      borderRadius: 10,
+      border: "2px solid #1976d2",
+      background: discount === 20 ? "#1976d2" : "#fff",
+      color: discount === 20 ? "#fff" : "#1976d2",
+      fontWeight: "bold",
+      cursor: "pointer",
+      fontSize: 15
+    }}
+  >
+    {discount === 20
+      ? "✓ Employee Discount Applied (20%)"
+      : "Employee Discount – Apply 20%"}
+  </button>
+</div>
 
           
 

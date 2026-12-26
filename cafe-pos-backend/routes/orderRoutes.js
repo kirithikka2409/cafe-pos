@@ -22,20 +22,31 @@ router.post("/", softAuth, async (req, res) => {
     }
 
     const itemsWithVat = items.map((item) => {
-      const price = Number(item.price);
-      const qty = Number(item.qty);
+  const price = Number(item.price);
+  const qty = Number(item.qty);
 
-      const vat = +(price * qty * 0.05).toFixed(3);
-      const amount = +(price * qty + vat).toFixed(3);
+  // Price already includes 5% VAT
+  const basePrice = price / 1.05;
+  const vat = +((price - basePrice) * qty).toFixed(3);
+  const amount = +(price * qty).toFixed(3);
 
-      return { ...item, price, qty, vat, amount };
-    });
+  return { ...item, price, qty, vat, amount };
+});
 
-    const subtotal = itemsWithVat.reduce((sum, i) => sum + i.price * i.qty, 0);
-    const totalVat = itemsWithVat.reduce((sum, i) => sum + i.vat, 0);
+// Subtotal excluding VAT
+const subtotal = itemsWithVat.reduce(
+  (sum, item) => sum + (item.price / 1.05) * item.qty,
+  0
+);
 
-    const discountValue = (subtotal * discount) / 100;
-    const total = +(subtotal - discountValue + totalVat).toFixed(3);
+const totalVat = itemsWithVat.reduce(
+  (sum, item) => sum + item.vat,
+  0
+);
+
+// Discount applies to subtotal excluding VAT
+const discountValue = (subtotal * Number(discount)) / 100;
+const total = +(subtotal - discountValue + totalVat).toFixed(3);
 
     const order = await Order.create({
       userId: req.user ? req.user.id : null,

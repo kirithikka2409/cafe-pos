@@ -1,6 +1,6 @@
 const { Op } = require("sequelize");
 const Order = require("../models/Order");
-const MenuItem = require("../models/MenuItem");
+const MenuItem = require("../models/menuItem");
 
 // ---------- Helpers ----------
 const parseMonth = (month) => {
@@ -43,8 +43,15 @@ const getSummaryToday = async () => {
 
   const totalRevenue = orders.reduce((sum,o) => sum + Number(o.total||0), 0);
   const totalVat = orders.reduce((sum,o) => sum + Number(o.vat||0), 0);
-  const totalDiscount = orders.reduce((sum,o) => sum + Number(o.discount||0), 0);
+const totalDiscount = orders.reduce((sum, o) => {
+  const subtotal = (o.items || []).reduce(
+    (itemSum, item) =>
+      itemSum + (Number(item.price || 0) / 1.05) * Number(item.qty || 0),
+    0
+  );
 
+  return sum + (subtotal * Number(o.discount || 0)) / 100;
+}, 0);
   return {
     totalOrders: orders.length,
     totalRevenue: round3(totalRevenue),
@@ -61,8 +68,15 @@ const getSummaryByDate = async (date) => {
 
   const totalRevenue = orders.reduce((sum,o) => sum + Number(o.total||0), 0);
   const totalVat = orders.reduce((sum,o) => sum + Number(o.vat||0), 0);
-  const totalDiscount = orders.reduce((sum,o) => sum + Number(o.discount||0), 0);
+const totalDiscount = orders.reduce((sum, o) => {
+  const subtotal = (o.items || []).reduce(
+    (itemSum, item) =>
+      itemSum + (Number(item.price || 0) / 1.05) * Number(item.qty || 0),
+    0
+  );
 
+  return sum + (subtotal * Number(o.discount || 0)) / 100;
+}, 0);
   return {
     totalOrders: orders.length,
     totalRevenue: round3(totalRevenue),

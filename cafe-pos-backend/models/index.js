@@ -1,15 +1,20 @@
-const { Sequelize, DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 
-const MenuItem = require("./MenuItem")(sequelize, DataTypes);
-const Order = require("./Order")(sequelize, DataTypes);
-const Staff = require("./Staff")(sequelize, DataTypes);
+const MenuItem = require("./menuItem");
+const Order = require("./Order");
+const Staff = require("./User");
 
-// ---------------- ASSOCIATIONS ----------------
-Order.belongsTo(Staff, { foreignKey: "staffId", as: "staff" });
-Staff.hasMany(Order, { foreignKey: "staffId", as: "orders" });
+// Associations
+Order.belongsTo(Staff, {
+  foreignKey: "staffId",
+  as: "staff",
+});
 
-// ---------------- EXPORT ----------------
+Staff.hasMany(Order, {
+  foreignKey: "staffId",
+  as: "orders",
+});
+
 module.exports = {
   sequelize,
   MenuItem,

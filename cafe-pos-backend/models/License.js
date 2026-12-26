@@ -1,42 +1,49 @@
-const { Sequelize, DataTypes } = require("sequelize");
+const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 
-const License = sequelize.define("License", {
-  clientName: {
-    type: DataTypes.STRING,
-    allowNull: false
-  },
-  licenseKey: {
-    type: DataTypes.STRING,
-    unique: true,
-    allowNull: false,
-    validate: {
-      notEmpty: true
-    }
-  },
-    days: { 
-        type: DataTypes.INTEGER 
+const License = sequelize.define(
+  "License",
+  {
+    clientName: {
+      type: DataTypes.STRING,
+      allowNull: false,
     },
-  expiryDate: {
-    type: DataTypes.DATE,
-    allowNull: true
+    licenseKey: {
+      type: DataTypes.STRING,
+      unique: true,
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
+    days: {
+      type: DataTypes.INTEGER,
+    },
+    expiryDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    activatedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    isActivated: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
+    deviceIds: {
+      type: DataTypes.JSON,
+      allowNull: false,
+      defaultValue: [],
+    },
   },
-  activatedAt: { 
-    type: DataTypes.DATE, allowNull: true 
-},
-isActivated: { 
-    type: DataTypes.BOOLEAN, defaultValue: false 
-
-},
-
-  isActive: {
-    type: DataTypes.BOOLEAN,
-    defaultValue: true
+  {
+    timestamps: true,
   }
-}, 
-
-{
-  timestamps: true
-});
+);
 
 module.exports = License;

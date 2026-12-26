@@ -137,41 +137,67 @@ const activateLicense = async (req, res) => {
   }
 };
 
+
 const validateLicense = async (req, res) => {
   try {
     const deviceId = req.headers["x-device-id"];
 
+    if (!deviceId) {
+      return res.status(400).json({
+        message: "Device ID missing",
+      });
+    }
+
     const license = await License.findOne({
-      order: [["createdAt", "DESC"]]
+      order: [["createdAt", "DESC"]],
     });
 
     if (!license) {
-      return res.status(403).json({ message: "License not found" });
+      return res.status(403).json({
+        message: "License not found",
+      });
+    }
+
+    if (!license.isActive) {
+      return res.status(403).json({
+        message: "License inactive",
+      });
     }
 
     if (!license.isActivated) {
-      return res.status(403).json({ message: "License not activated" });
+      return res.status(403).json({
+        message: "License not activated",
+      });
     }
 
-    if (license.expiryDate && new Date() > license.expiryDate) {
-      return res.status(403).json({ message: "License expired" });
+    if (
+      license.expiryDate &&
+      new Date() > new Date(license.expiryDate)
+    ) {
+      return res.status(403).json({
+        message: "License expired",
+      });
     }
 
     const deviceIds = license.deviceIds || [];
 
     if (!deviceIds.includes(deviceId)) {
       return res.status(403).json({
-        message: "This device is not authorized"
+        message: "This device is not authorized",
       });
     }
 
     return res.json({
       message: "License valid",
-      devicesUsed: deviceIds.length
+      devicesUsed: deviceIds.length,
+      expiryDate: license.expiryDate,
     });
-
   } catch (err) {
-    return res.status(500).json({ message: "License check failed" });
+    console.error("License validation error:", err);
+
+    return res.status(500).json({
+      message: "License check failed",
+    });
   }
 };
 

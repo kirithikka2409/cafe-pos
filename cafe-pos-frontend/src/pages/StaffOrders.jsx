@@ -31,23 +31,10 @@ export default function StaffOrders() {
   }, []);
 
   // ================= PAY ORDER =================
-  const handlePayment = async (orderId, method) => {
-    try {
-      const res = await api.put(`/orders/${orderId}/pay`, {
-        paymentMethod: method,
-      });
-
-      console.log("PAY SUCCESS:", res.data);
-
-            fetchOrders();
-
-
-      window.open(`/receipt/${orderId}`, "_blank");
-
-    } catch (err) {
-      alert("Payment failed");
-    }
-  };
+const handlePayment = (orderId, method) => {
+  sessionStorage.setItem("pendingPaymentMethod", method);
+  window.open(`/receipt/${orderId}`, "_blank");
+};
 
     // ================= CANCEL ORDER =================
   const cancelOrder = async (orderId) => {
@@ -74,7 +61,7 @@ export default function StaffOrders() {
     navigate("/login");
   };
 
-  // ================= DASHBOARD STATS =================
+
 // ================= DASHBOARD STATS =================
 const today = new Date().toDateString();
 
